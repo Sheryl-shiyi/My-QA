@@ -195,7 +195,7 @@ Then reference the Secret in the job's `model` object:
 
 ### Things to know
 
-- **Authentication.** For an endpoint protected by kube-rbac-proxy, EvalHub sends the job's ServiceAccount token automatically. Grant that ServiceAccount access as described in *Authenticate models with a ServiceAccount token*.
+- **Authentication.** For an endpoint protected by kube-rbac-proxy, EvalHub can send the job's ServiceAccount token automatically. Grant that ServiceAccount access as described in *Authenticate models with a ServiceAccount token*.
 - **The dashboard connection check.** In 3.5 it doesn't read `ca_cert`, so it can report a failure even when the job itself would succeed. Test by submitting a job through the API or SDK.
 - **The other direction**, NeMo Guardrails calling its LLM, is configured on the NeMo side with `spec.caBundleConfig` (see 2.2).
 

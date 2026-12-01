@@ -385,7 +385,7 @@ A sidecar rebuilds the combined bundle when the source ConfigMaps change. Restar
   ```
 
 - **Workstations** need your root CA in their trust store, or `MLFLOW_TRACKING_SERVER_CERT_PATH` pointing to it.
-- **Platform components:** the dashboard back end and AI pipelines use the internal Service. EvalHub trusts the service CA for its MLflow connection in 3.5, so point it at the internal address.
+- **Platform components:** the dashboard back end and AI pipelines use the internal Service. EvalHub uses the MLflow tracking URI that you set on the EvalHub resource.
 - **`MLFLOW_TRACKING_INSECURE_TLS=true`**, which the SDK documentation offers for clusters without trusted certificates, turns verification off completely. Use it only for a short test, never in production.
 - **Network:** clients using the dashboard address need egress to the OpenShift ingress on 443; clients using the internal Service need egress to `redhat-ods-applications` on 8443. See 1.5 (Networking).
 

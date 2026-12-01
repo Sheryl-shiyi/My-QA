@@ -1,2 +1,5 @@
 # Working files and source material, not part of the customer deliverables
 _working/
+
+# Internal versions of answers (unpublished notes, internal links, local paths). Never commit.
+internal/

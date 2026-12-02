@@ -29,6 +29,11 @@ The last column says whether a NetworkPolicy that RHOAI creates already admits t
 - **Yes:** an RHOAI policy allows it.
 - **No:** no policy allows it, so under deny-all you add it.
 - **Open:** no policy selects the destination today, so it works until you restrict that namespace.
+- **No (same namespace):** source and destination are in the same namespace and no RHOAI policy allows it. Under deny-all, an `allow-same-namespace` policy covers it (see 1.7).
+- **Egress:** the destination isn't selected by any RHOAI policy (for example the Kubernetes API, DNS, S3 or an external service), so nothing is needed at the destination. If you deny egress, allow it at the source.
+- **Not RHOAI-managed:** the destination is an OpenShift component (for example Thanos Querier in `openshift-monitoring`), whose access OpenShift governs.
+
+Some cells add a short qualification in parentheses.
 
 RHOAI 3.5 declares egress rules for only a few pods (see 1.2). If you also deny egress, you must allow the source side of every row as well.
 
@@ -44,8 +49,8 @@ RHOAI 3.5 declares egress rules for only a few pods (see 1.2). If you also deny 
 | Gateway pods | MLflow (`redhat-ods-applications`), path `/mlflow` | 8443 TLS | Yes |
 | Gateway pods | Model registries and catalog (`rhoai-model-registries`) | 8443 TLS | Yes |
 | Gateway pods | Workbenches (projects) | 8443 TLS (kube-rbac-proxy) | Yes |
-| RHOAI controllers, dashboard back ends, kube-rbac-proxy sidecars | Kubernetes API: `kubernetes.default.svc:443`, translated to 6443 on the control-plane nodes | 6443 HTTPS | Egress declared for only a few pods (see 1.2) |
-| All pods | Cluster DNS (`openshift-dns`) | Service 53, pods 5353, UDP and TCP | Same as above |
+| RHOAI controllers, dashboard back ends, kube-rbac-proxy sidecars | Kubernetes API: `kubernetes.default.svc:443`, translated to 6443 on the control-plane nodes | 6443 HTTPS | Egress |
+| All pods | Cluster DNS (`openshift-dns`) | Service 53, pods 5353, UDP and TCP | Egress |
 | Kubernetes API server (host network) | Admission webhooks: RHOAI Operator, KServe, llm-d, `odh-model-controller`, TrustyAI, model registry and MaaS controller on 9443; notebook controller on 8443 | TLS | Partly. Explicitly allowed for the KServe, llm-d, `odh-model-controller` and notebook controller webhooks. The others rely on the namespace baseline. Nothing is created in `redhat-ods-operator`. |
 | Dashboard | Thanos Querier (`openshift-monitoring`) | 9092 (tenancy port) and 9091, HTTPS | Not RHOAI-managed |
 | Notebook controller | Workbench pods (projects) | 8888 | Yes |
@@ -118,7 +123,7 @@ RHOAI 3.5 declares egress rules for only a few pods (see 1.2). If you also deny 
 
 ## 1.2 Which NetworkPolicies does the operator create itself, and which are we expected to add? Is there a risk that the operator overwrites or conflicts with our own policies?
 
-**Short answer:** In 3.5 the RHOAI Operator and its component operators create ingress policies in the RHOAI namespaces and for some workloads in projects. They create almost no egress policies, and none at all for model serving pods, NeMo Guardrails or EvalHub. Policies are additive allow rules, so they don't conflict with your deny-all. Keep three things in mind:
+**Short answer:** In 3.5 the RHOAI Operator and its component operators create ingress policies in some namespaces only: `redhat-ods-applications`, `redhat-ai-gateway-infra` (MaaS), `rhoai-model-registries`, `openshift-ingress` (the authentication proxy and MaaS), `redhat-ods-monitoring` (when the RHOAI observability stack is enabled), and for some workloads in data science projects. They create none in `redhat-ods-operator`, and Red Hat Connectivity Link creates none in `kuadrant-system`. A namespace without any policy is open by default, so it stays reachable until your deny-all covers it. They create almost no egress policies, and none at all for model serving pods, NeMo Guardrails or EvalHub. Policies are additive allow rules, so they don't conflict with your deny-all. Keep three things in mind:
 
 - you can't narrow an operator policy by adding your own;
 - the operator reverts edits to its own policies, so add separate policies instead of editing theirs;
@@ -350,7 +355,7 @@ spec:
 
 ## 1.5 Which flows are needed for MaaS (gateway, authentication, rate limiting and model serving), for EvalHub to NeMo Guardrails, and for MLflow to the database and object storage?
 
-**Short answer:** The tables below list each flow with its port and whether a 3.5 policy already admits it. In short:
+**Short answer:** The tables below list each flow with its port and whether a 3.5 policy already admits it (the last column uses the same values as in 1.1). In short:
 
 - **MaaS:** everything enters through `maas-default-gateway` in `openshift-ingress`. The gateway calls Authorino and Limitador in `kuadrant-system`, MaaS's own `maas-api`, and the llm-d pods in the model namespace. `maas-api` needs PostgreSQL. MaaS ships policies for `maas-api`, for its payload processing in `openshift-ingress` and for the MaaS controller metrics port; you add the rest.
 - **EvalHub to NeMo Guardrails:** there is no built-in integration. The evaluation job's proxy sidecar calls NeMo Guardrails as an OpenAI-compatible model endpoint. Neither EvalHub nor NeMo Guardrails has a policy in 3.5.
@@ -374,11 +379,11 @@ spec:
 | 12 | Prometheus (user workload monitoring, `redhat-ods-monitoring`) | Limitador and Authorino 8080, gateway Envoy 15090, `maas-api` 9090, MaaS controller 8080 | HTTP | Yes from `redhat-ods-monitoring` only, for `maas-api` and the controller; No for the others |
 | 13 | Optional | Gateway to an OpenTelemetry collector for usage logs (4317, Technology Preview showback); `maas-api` to your OTLP endpoint; Limitador to Redis if you enable persistence | As configured | No |
 
-Route attachment to the MaaS gateway is controlled by namespace labels, not by NetworkPolicy: label `redhat-ods-applications` with `maas-gateway-access=true` (known issue RHOAIENG-83207), and for tenant gateways label the infrastructure and model namespaces. See 3.2 (MaaS).
+Route attachment to the MaaS gateway is controlled by namespace labels, not by NetworkPolicy: label `redhat-ods-applications` with `maas-gateway-access=true` (known issue RHOAIENG-83207 (https://docs.redhat.com/en/documentation/red_hat_openshift_ai_self-managed/3.5/html/release_notes/known-issues_relnotes#known-issues_RHOAIENG-83207_relnotes) in the 3.5 release notes), and for tenant gateways label the infrastructure and model namespaces. See 3.2 (MaaS).
 
 ### EvalHub to NeMo Guardrails (both GA)
 
-EvalHub doesn't have a dedicated NeMo Guardrails integration. To evaluate a guarded model, point the evaluation's `model.url` at the NeMo Guardrails OpenAI-compatible base URL (ending in `/v1`). All model calls from the job go through the proxy sidecar in the job pod. Run the EvalHub server in a dedicated namespace, as the 3.5 documentation recommends. Note that the 3.5 dashboard only discovers an EvalHub instance in `redhat-ods-applications` (known issue RHOAIENG-66068). If you need the dashboard pages, keep EvalHub there and use the policy below instead of the `generated-namespace` label (see 1.3).
+EvalHub doesn't have a dedicated NeMo Guardrails integration. To evaluate a guarded model, point the evaluation's `model.url` at the NeMo Guardrails OpenAI-compatible base URL (ending in `/v1`). All model calls from the job go through the proxy sidecar in the job pod. Run the EvalHub server in a dedicated namespace, as the 3.5 documentation recommends. Note that, according to known issue RHOAIENG-66068 (https://docs.redhat.com/en/documentation/red_hat_openshift_ai_self-managed/3.5/html/release_notes/known-issues_relnotes#known-issues_RHOAIENG-66068_relnotes) in the 3.5 release notes, the dashboard supports an EvalHub instance only in `redhat-ods-applications`. If you need the dashboard pages, keep EvalHub there and use the policy below instead of the `generated-namespace` label (see 1.3).
 
 | # | From | To | Port / protocol | RHOAI policy |
 |---|---|---|---|---|
@@ -466,6 +471,8 @@ If your PostgreSQL or S3 listens on another port, add it with `spec.networkPolic
 - MLflow configuration parameters: https://docs.redhat.com/en/documentation/red_hat_openshift_ai_self-managed/3.5/html/working_with_mlflow/installing-mlflow_mlflow#mlflow-configuration-parameters_mlflow
 - Configure project-specific S3 artifact storage: https://docs.redhat.com/en/documentation/red_hat_openshift_ai_self-managed/3.5/html/working_with_mlflow/installing-and-authenticating-mlflow-sdk_mlflow#configuring-project-specific-s3-artifact-storage_mlflow (clients go to S3 directly)
 - How tracing works in the playground: https://docs.redhat.com/en/documentation/red_hat_openshift_ai_self-managed/3.5/html/experimenting_with_models_in_the_gen_ai_playground/how-tracing-works-in-the-playground_rhoai-user
+- Known issue RHOAIENG-66068: https://docs.redhat.com/en/documentation/red_hat_openshift_ai_self-managed/3.5/html/release_notes/known-issues_relnotes#known-issues_RHOAIENG-66068_relnotes (dashboard support for EvalHub only in `redhat-ods-applications`)
+- Known issue RHOAIENG-83207: https://docs.redhat.com/en/documentation/red_hat_openshift_ai_self-managed/3.5/html/release_notes/known-issues_relnotes#known-issues_RHOAIENG-83207_relnotes (labelling `redhat-ods-applications` for a secure MaaS gateway)
 
 ---
 
@@ -531,7 +538,7 @@ The dashboard sends this usage data from the user's browser to Red Hat's `consol
 - the generic OpenShift 4.20 network policy examples;
 - OpenShift's AdminNetworkPolicy and BaselineAdminNetworkPolicy APIs.
 
-Below is a starter set for a data science project. It is a starting point, not Red Hat-verified, so test it on a non-production cluster first. We also recommend raising a request for enhancement (RFE) for a verified traffic matrix and reference policy set, so that the need is tracked against your account.
+Below is a starter set for a data science project. It is a starting point, not Red Hat-verified, so test it on a non-production cluster first. If a verified traffic matrix and reference policy set matter to you, you can request them as a feature enhancement (RFE) through a Red Hat support case.
 
 ### What exists today
 
@@ -648,4 +655,5 @@ Additions for specific cases:
 - Network policy APIs compared (OpenShift 4.20): https://docs.redhat.com/en/documentation/openshift_container_platform/4.20/html/network_security/network-policy-apis (evaluation order of AdminNetworkPolicy, NetworkPolicy and BaselineAdminNetworkPolicy)
 - AdminNetworkPolicy (OpenShift 4.20): https://docs.redhat.com/en/documentation/openshift_container_platform/4.20/html/network_security/admin-network-policy#adminnetworkpolicy_ovn-k-anp
 - BaselineAdminNetworkPolicy (OpenShift 4.20): https://docs.redhat.com/en/documentation/openshift_container_platform/4.20/html/network_security/admin-network-policy#BaselineAdminNetworkPolicy_ovn-k-banp (includes a default-deny example)
+- How to Submit Feature Enhancements (RFE) Process for Red Hat Products: https://access.redhat.com/solutions/73513 (requesting an enhancement through a support case (Customer Portal login required))
 

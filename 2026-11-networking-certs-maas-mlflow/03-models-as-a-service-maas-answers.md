@@ -241,7 +241,7 @@ Not in 3.5. No field defines a shared group budget, and MaaS always counts per u
 4. **External models (TP):** the provider-side limit on the shared provider key acts as a cap for all users of that model, but once it is reached nobody can use the model until the provider resets it.
 5. **External metering integration (DP):** its pre-inference credit check lets an external system enforce budgets. It is Developer Preview and not for production.
 
-We don't recommend adding your own Connectivity Link rate-limit policies next to the ones MaaS generates; the MaaS documentation doesn't cover that. If a shared group budget is a firm requirement, we recommend raising an RFE with Red Hat.
+We don't recommend adding your own Connectivity Link rate-limit policies next to the ones MaaS generates; the MaaS documentation doesn't cover that. If a shared group budget is a firm requirement, you can request it as a feature enhancement (RFE) through a Red Hat support case.
 
 ### Users who belong to several groups
 
@@ -261,6 +261,7 @@ We don't recommend adding your own Connectivity Link rate-limit policies next to
 - View your subscription limits (user): https://docs.redhat.com/en/documentation/red_hat_openshift_ai_self-managed/3.5/html/govern_llm_access_with_models-as-a-service/use-models-as-a-service_maas-deploy#view-maas-subscription-limits_maas-user (choosing among several subscriptions for a model)
 - Create an API key (user): https://docs.redhat.com/en/documentation/red_hat_openshift_ai_self-managed/3.5/html/govern_llm_access_with_models-as-a-service/use-models-as-a-service_maas-deploy#create-user-api-key_maas-user (binding a key to a subscription)
 - Token rate limiting in Kuadrant 1.4: https://docs.kuadrant.io/1.4.x/kuadrant-operator/doc/overviews/token-rate-limiting/ (the underlying policy type)
+- How to Submit Feature Enhancements (RFE) Process for Red Hat Products: https://access.redhat.com/solutions/73513 (requesting an enhancement through a support case (Customer Portal login required))
 
 ---
 
@@ -323,7 +324,7 @@ We don't recommend adding your own Connectivity Link rate-limit policies next to
 - Size token limits for automated workloads such as evaluation jobs. They consume far more tokens than interactive users and reach 429 quickly.
 - Automate key rotation, and revoke keys when group membership changes.
 - Evaluate the TP pieces on a non-production cluster and follow the 3.6 and 3.7 release notes.
-- Raise RFEs for the gaps that matter to you, for example shared group budgets, CA trust for external models and a NetworkPolicy reference for MaaS.
+- Request feature enhancements (RFEs) through a Red Hat support case for the gaps that matter to you, for example shared group budgets, CA trust for external models and a NetworkPolicy reference for MaaS.
 
 **Learn more:**
 - RHOAI 3.5 known issues: RHOAIENG-71638: https://docs.redhat.com/en/documentation/red_hat_openshift_ai_self-managed/3.5/html/release_notes/known-issues_relnotes#known-issues_RHOAIENG-71638_relnotes (HTTP 500 under load, with the full workaround)
@@ -336,4 +337,5 @@ We don't recommend adding your own Connectivity Link rate-limit policies next to
 - Red Hat Connectivity Link 1.4 release notes: https://docs.redhat.com/en/documentation/red_hat_connectivity_link/1.4/html/release_notes/rhcl-release-notes (the 1.4.z updates)
 - Configure Redis storage for rate limiting (Connectivity Link 1.4): https://docs.redhat.com/en/documentation/red_hat_connectivity_link/1.4/html/install_connectivity_link/rhcl-install-on-ocp#configure-redis_install-on-ocp
 - Red Hat OpenShift AI Self-Managed life cycle: https://access.redhat.com/support/policy/updates/rhoai-sm/lifecycle
+- How to Submit Feature Enhancements (RFE) Process for Red Hat Products: https://access.redhat.com/solutions/73513 (requesting an enhancement through a support case (Customer Portal login required))
 

@@ -203,13 +203,14 @@ Then reference the Secret in the job's `model` object:
 
 - **Documentation:** the `ca_cert` key isn't in the 3.5 product documentation yet. It is described in the Red Hat Developer article listed below.
 - **Roadmap:** we have found no published roadmap item for automatic trust of the platform CA bundle on model and guardrails endpoints.
-- **Next step:** we recommend opening a support case or RFE that references this gap, so the request is tracked against your account.
+- **Next step:** if automatic CA trust for EvalHub jobs matters to you, you can request it as a feature enhancement (RFE) through a Red Hat support case.
 
 **Learn more:**
 - Connect EvalHub to protected production model servers (Red Hat Developer): https://developers.redhat.com/articles/2026/06/23/connect-evalhub-protected-production-model-servers (the `ca_cert` key and how it is mounted)
 - Configure API key authentication for model endpoints: https://docs.redhat.com/en/documentation/red_hat_openshift_ai_self-managed/3.5/html/evaluating_ai_systems/evaluating-llms-with-evalhub_evaluate#evalhub-configure-api-key-authentication_evaluate (the `model.auth.secret_ref` field)
 - Authenticate models with a ServiceAccount token: https://docs.redhat.com/en/documentation/red_hat_openshift_ai_self-managed/3.5/html/evaluating_ai_systems/evaluating-llms-with-evalhub_evaluate#evalhub-authenticate-models-with-serviceaccount-token_evaluate
 - Enabling AI safety with NeMo Guardrails: https://docs.redhat.com/en/documentation/red_hat_openshift_ai_self-managed/3.5/html/enabling_ai_safety_with_guardrails/enabling-ai-safety-with-nemo-guardrails_nemo-guardrails
+- How to Submit Feature Enhancements (RFE) Process for Red Hat Products: https://access.redhat.com/solutions/73513 (requesting an enhancement through a support case (Customer Portal login required))
 
 ---
 
